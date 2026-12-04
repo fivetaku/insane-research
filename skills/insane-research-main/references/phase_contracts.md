@@ -203,6 +203,7 @@ sources/sources.jsonl (one source per line):
 - [ ] 각 핵심 주장에 counter_search 결과 존재 (CoV 계약)
 - [ ] `validate_ledger.py` exit 0 + `state.json.verification.passed=true`
 - [ ] `verify_report.py` exit 0 — 본문이 verified 주장만 `(clm_XXX)`로 단정 인용
+- [ ] `verify_citations.py` exit 0 — 고위험 주장의 `[EV-###]`/`[REF: EV-###:a-b]` 범위에 주장 핵심어가 실제로 있고, 자평 등급 ≤ 등급 상한(grade_ceiling)
 
 ---
 

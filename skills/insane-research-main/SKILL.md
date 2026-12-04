@@ -251,6 +251,19 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/insane-research-main/scripts/verify_report
 
 → 이 대조가 작동하려면 **핵심 주장 문장에 `(clm_XXX)` 형태로 claim_id를 표기**해야 한다. 미확정·반증 주장은 제목에 `미확정`/`Unresolved`/`반증`/`Refuted`/`부록`이 들어간 섹션에서만 언급한다(그 구역은 annex로 인식된다).
 
+#### 증거 ID 인용 대조와 등급 상한 (필수 — Phase 7 직전, F-06)
+
+`snapshot_sources.py`는 원문 스냅샷마다 증거 ID(`EV-###`)를 붙이고 `sources/evidence_index.json`에 적는다. 본문의 고위험 주장 문장에는 claim_id와 함께 근거 위치를 단다 — `[EV-012]`(스냅샷 전체) 또는 `[REF: EV-012:40-44]`(스냅샷 40~44줄, `src_007`처럼 source_id도 됨). 줄 범위는 그 주장의 `evidence` 구절이 실제로 있는 줄이다. 그다음 대조한다:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/insane-research-main/scripts/verify_citations.py" --session "RESEARCH/{topic}_{timestamp}"
+```
+
+- 인용 바로 앞 주장 문장에서 핵심어(두 자리 이상 숫자·버전, 백틱 코드, 라틴 고유명사)를 뽑아 인용 범위(앞뒤 10줄 맥락 포함)에 실제로 있는지 본다. 숫자가 하나라도 없거나 다른 핵심어가 절반 미만이면 **근거 없는 인용 → exit 1**. 없는 증거 ID·범위 밖·sha256 불일치도 exit 1.
+- **등급 상한(grade_ceiling)** = 근거 비율(근거 있음/전체 인용)로 A(≥90%)·B(≥75%)·C(≥60%)·D(≥40%)·F. 보고서에 쓰는 자평 등급(`자평 등급: B`)은 **상한 이하만** 허용된다 — 넘으면 exit 1. 결과는 `outputs/citation_check.json`.
+- annex(미확정·부록) 구역의 인용은 단정이 아니므로 대조하지 않는다. 핵심어가 없는 주장은 경고(대조 불가)만 내고 상한 계산에서는 근거 없음 쪽으로 센다.
+- 지난 세션 스냅샷에 ID만 붙일 때는 `snapshot_sources.py --index-only`.
+
 마감 점검:
 - **`state.json`에 `verification.signature`가 있고 `verification.passed=true`인지** 확인한다(없으면 게이트 미실행 = 미완).
 - **`state.json.report_verification.passed=true`인지** 확인한다(본문 대조 게이트 통과 증거).
@@ -407,6 +420,7 @@ Scripts live at `${CLAUDE_PLUGIN_ROOT}/skills/insane-research-main/scripts/`:
 | `snapshot_sources.py` | **원문 스냅샷 (v2.10.0, 게이트 직전 필수).** high-risk 주장이 인용한 출처를 insane-search 엔진으로 받아 `sources/snapshots/`에 저장하고 sources.jsonl에 `snapshot` 기록. 게이트의 evidence 대조 입력 | authoritative 입력 생산 |
 | `validate_ledger.py` | **검증 게이트 (필수).** claim_ledger + sources를 읽어 status를 결정론적으로 계산, `verified_claims.json` 생산, `state.json`에 서명 기록. **실패 시 verified를 삭제하고 `gate_failed.json` 기록(합성 입력 소멸)** | **authoritative** — Phase 5/7 진입 게이트 |
 | `verify_report.py` | **본문 대조 게이트 (필수).** 보고서가 verified 주장만 단정 인용했는지 검사 — 미검증 인용·유령 claim_id·인용 커버리지 | **authoritative** — Phase 7 진입 게이트 |
+| `verify_citations.py` | **증거 ID 인용 대조 (필수, F-06).** `[EV-###]`/`[REF: EV-###:a-b]`가 가리키는 스냅샷 줄 범위에 주장 핵심어가 있는지 대조, 근거 비율로 등급 상한(A-F) 계산·자평 등급 상한 초과 차단 | **authoritative** — Phase 7 진입 게이트 |
 | `eval_report.py` | **평가 채점기 (필수).** 본문이 검증 계약을 지켰는지 측정 — leak/citation-resolution/orphan/coverage 4지표, `eval_report.json` 생산 | **authoritative** — Phase 7 마감 자기검증 |
 | `orchestrator.py` | 세션 폴더/`state.json` 생성·소스 append 등 **상태 헬퍼**. 단, 내부 phase 전이 로직은 권위가 없다(LLM이 SKILL.md 흐름으로 오케스트레이션) | helper (정적 자산) |
 | `pipelines.py` | agent prompt 템플릿·clarification·synthesis 프롬프트 **정적 자산**. `generate_research_plan()` 등 빈 스텁 함수는 실행 경로가 아니다 | helper (정적 자산) |

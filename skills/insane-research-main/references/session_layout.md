@@ -61,12 +61,14 @@ RESEARCH/{topic}_{timestamp}/
 ├── sources/
 │   ├── sources.jsonl            # All collected sources
 │   ├── snapshots/               # snapshot_sources.py output (gate evidence)
+│   ├── evidence_index.json      # EV-### → source_id·path·url (F-06, citation target)
 │   ├── failed_urls.txt
 │   ├── bibliography.md          # Formatted citations
 │   └── quality_report.md        # Source quality ratings
 │
 ├── outputs/                     # FINAL DELIVERABLES
 │   ├── verified_claims.json / unresolved_claims.json / refuted_claims.json
+│   ├── citation_check.json      # verify_citations.py: supported/unsupported·grade_ceiling
 │   ├── eval_report.json
 │   ├── 00_executive_summary.md
 │   ├── 01_full_report/          # long-form option only
