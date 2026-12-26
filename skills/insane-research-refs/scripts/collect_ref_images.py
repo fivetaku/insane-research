@@ -107,7 +107,7 @@ def _curl_get(url, referer, limit, timeout):
                "-o", path, "-w", "%{http_code} %{url_effective}"]
         if referer:
             cmd += ["-e", referer]
-        r = subprocess.run(cmd + [url], capture_output=True, text=True, timeout=timeout + 5)
+        r = subprocess.run(cmd + [url], capture_output=True, text=True, timeout=timeout + 5, encoding="utf-8", errors="replace")
         code, _, final = r.stdout.strip().partition(" ")
         if r.returncode != 0 or not code.startswith("2"):
             raise OSError(f"curl rc={r.returncode} http={code}")
@@ -389,4 +389,7 @@ def main(argv=None, downloader=default_downloader, fetch=None):
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # 윈도우의 파이프 기본 글자 방식(cp949·cp1252)은 ✓·—·이모지나 한글에서 멈춘다
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())

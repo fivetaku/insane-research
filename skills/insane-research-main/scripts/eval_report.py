@@ -28,6 +28,8 @@ LLM judge 없이 코드로 계산 가능한 4개 지표만 측정한다 → 재�
   → 측정 도구지만, 명백한 결함(인용 깨짐·미검증 누출)은 회귀로 간주해 비0 종료.
 """
 
+from __future__ import annotations
+
 import argparse
 import glob
 import json
@@ -235,4 +237,7 @@ def main():
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # 윈도우의 파이프 기본 글자 방식(cp949·cp1252)은 ✓·—·이모지나 한글에서 멈춘다
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     main()

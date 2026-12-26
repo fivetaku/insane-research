@@ -2,7 +2,7 @@
 
 리서치에 사용하는 도구 전략. 기본 도구(WebSearch, WebFetch, Bash/curl)만으로 충분한 리서치가 가능하며, MCP는 환경에 설치되어 있을 때 추가 활용한다.
 
-> **SSOT 주의**: 차단 우회(bypass) 접근의 단일 진실 원천은 **insane-search 플러그인**(gptaku-plugins, `skills/insane-search/engine/`)이다. 설치돼 있으면 아래 "insane-search 엔진 위임" 계약대로 `python3 -m engine "<URL>"`을 우선 사용한다. 이 파일의 플랫폼별 전략·Fallback 절은 **미설치 환경용 독립 폴백 사본**이며, 우회 전략 수정은 반드시 insane-search 쪽을 먼저 고친 뒤 이 사본에 반영한다 — 반대 방향 수정 금지(드리프트 방지). (이전 노트가 가리키던 omo `ultimate-browsing`은 insane-search v0.5.2의 스테일 vendor로 확인되어 SSOT 대상이 아니다 — 2026-07-22 분석, RESEARCH/lazycodex_ulw_vs_insane_20260722_140015)
+> **SSOT 주의**: 차단 우회(bypass) 접근의 단일 진실 원천은 **insane-search 플러그인**(gptaku-plugins, `skills/insane-search/engine/`)이다. 설치돼 있으면 아래 "insane-search 엔진 위임"의 호출 계약 명령을 우선 사용한다(엔진 폴더로 옮겨 가서 띄운다. 작업 폴더에서 `python3 -m engine`을 바로 치면 그 폴더의 `engine/`이 대신 돌 수 있다). 이 파일의 플랫폼별 전략·Fallback 절은 **미설치 환경용 독립 폴백 사본**이며, 우회 전략 수정은 반드시 insane-search 쪽을 먼저 고친 뒤 이 사본에 반영한다 — 반대 방향 수정 금지(드리프트 방지). (이전 노트가 가리키던 omo `ultimate-browsing`은 insane-search v0.5.2의 스테일 vendor로 확인되어 SSOT 대상이 아니다 — 2026-07-22 분석, RESEARCH/lazycodex_ulw_vs_insane_20260722_140015)
 
 ---
 
@@ -45,7 +45,8 @@ WebFetch(url="https://example.com/article", prompt="Extract key findings and dat
 curl -s "https://r.jina.ai/https://example.com/article"
 
 # RSS 피드 수집
-python3 -c "
+python3 -X utf8 -c "
+import sys; sys.path[:] = filter(None, sys.path)
 import feedparser
 for e in feedparser.parse('FEED_URL').entries[:5]:
     print(f'{e.title} — {e.link}')
@@ -163,7 +164,7 @@ WebSearch(query="site:x.com {검색어}")
 
 ```bash
 curl -sL "https://syndication.twitter.com/srv/timeline-profile/screen-name/{handle}" | \
-python3 -c "
+python3 -I -X utf8 -c "
 import sys, json, re, html
 content = sys.stdin.read()
 match = re.search(r'__NEXT_DATA__.*?>(.*?)</script>', content)
@@ -206,7 +207,7 @@ curl -sL "https://publish.twitter.com/oembed?url=https://x.com/{user}/status/{tw
 
 ### Reddit
 
-WebFetch는 www/old 모두 차단됨. **insane-search 엔진이 설치돼 있으면 `python3 -m engine "<URL>"`이 Phase 0에서 자동 처리한다(`.rss` 경로).** 아래는 미설치 폴백.
+WebFetch는 www/old 모두 차단됨. **insane-search 엔진이 설치돼 있으면 위 호출 계약 명령이 Phase 0에서 자동 처리한다(`.rss` 경로).** 아래는 미설치 폴백.
 
 **Atom/RSS 피드 — `.rss` (폴백 최적)**
 
@@ -214,7 +215,7 @@ WebFetch는 www/old 모두 차단됨. **insane-search 엔진이 설치돼 있으
 
 ```bash
 # 서브레딧 최신 피드
-python3 -c "from curl_cffi import requests as r; print(r.get('https://www.reddit.com/r/{subreddit}/.rss', impersonate='safari').text[:3000])"
+python3 -X utf8 -c "import sys; sys.path[:] = filter(None, sys.path); from curl_cffi import requests as r; print(r.get('https://www.reddit.com/r/{subreddit}/.rss', impersonate='safari').text[:3000])"
 
 # 특정 포스트: WebSearch(site:reddit.com {키워드})로 URL 확보 후 그 URL에 .rss를 붙여 동일 호출
 ```
@@ -298,7 +299,8 @@ curl -sL "https://{blogname}.tistory.com/rss"
 curl -sL "https://{domain}/feed"
 
 # Python feedparser로 파싱
-python3 -c "
+python3 -X utf8 -c "
+import sys; sys.path[:] = filter(None, sys.path)
 import feedparser
 for e in feedparser.parse('FEED_URL').entries[:10]:
     print(f'{e.title} — {e.link}')

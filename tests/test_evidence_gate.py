@@ -77,7 +77,7 @@ def build_session(tmp_path, claims_spec, schema: "int | None" = 2):
         snap = {"path": snap_rel, "status": snap_status, "chars": len(snap_text or ""),
                 "fetched_at": "2026-10-08T00:00:00Z", "via": "test"}
         if snap_status == "ok":
-            (tmp_path / snap_rel).write_text(snap_text, encoding="utf-8")
+            (tmp_path / snap_rel).write_bytes(snap_text.encode("utf-8"))  # 수집기처럼 바이트로 저장한다
             snap["sha256"] = _sha(snap_text)
         sources.append({"id": a, "url": f"https://docs.org{n}.example.com/p", "domain": f"docs.org{n}.example.com",
                         "type": "official_docs", "quality_rating": "A", "snapshot": snap})
